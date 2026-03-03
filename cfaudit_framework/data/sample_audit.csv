@@ -1,0 +1,13 @@
+y_true,y_pred,y_prob,gender,age_group
+1,1,0.91,M,adult
+0,1,0.74,M,adult
+1,0,0.42,M,adult
+0,0,0.12,M,adult
+1,1,0.88,F,adult
+0,0,0.08,F,adult
+1,1,0.93,F,adult
+0,1,0.66,F,adult
+1,1,0.81,M,senior
+0,0,0.20,M,senior
+1,0,0.49,F,senior
+0,0,0.15,F,senior
