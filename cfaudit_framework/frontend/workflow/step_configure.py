@@ -3,13 +3,20 @@ from __future__ import annotations
 
 import streamlit as st
 
-from cfaudit_framework.frontend.workflow.common import METRIC_OPTIONS, go_to_step, safe_threshold
+from cfaudit_framework.frontend.workflow.common import go_to_step, safe_threshold
+
+
+METRIC_LABEL_TO_KEY: dict[str, str] = {
+    "SPD": "statistical_parity_difference",
+    "DI": "disparate_impact",
+    "EOD": "equal_opportunity_difference",
+}
 
 
 def render_configure() -> None:
-    st.subheader("Step 2 of 6 - Configure Audit")
-    st.caption("Choose fairness metrics and analysis options.")
-    st.markdown("<br>", unsafe_allow_html=True)
+    st.subheader("Step 2: Configure Audit")
+    st.caption("Select fairness metrics, advanced analysis controls, and threshold settings.")
+    st.markdown("<hr style='border: none; border-top: 1px solid rgba(148,163,184,0.28);'>", unsafe_allow_html=True)
 
     if st.session_state.get("wf_dataset_df") is None:
         st.warning("Upload assets first.")
@@ -24,48 +31,54 @@ def render_configure() -> None:
             "equal_opportunity_difference",
         ],
     )
+    default_metric_labels = [label for label, key in METRIC_LABEL_TO_KEY.items() if key in default_metrics]
 
     col_left, col_right = st.columns(2)
     with col_left:
         with st.container(border=True):
-            st.caption("Fairness Configuration")
-            selected_metrics = st.multiselect(
-                "Fairness Metric Selection",
-                options=METRIC_OPTIONS,
-                default=[m for m in default_metrics if m in METRIC_OPTIONS],
-                key="wf_cfg_selected_metrics",
+            st.markdown("**Fairness Metrics**")
+            selected_metric_labels = st.multiselect(
+                "Select Metrics",
+                options=list(METRIC_LABEL_TO_KEY.keys()),
+                default=default_metric_labels or ["SPD", "DI", "EOD"],
+                key="wf_cfg_selected_metric_labels",
             )
-            threshold = st.slider(
-                "Threshold",
-                min_value=0.0,
-                max_value=1.0,
-                value=safe_threshold(defaults.get("threshold"), default=0.5),
-                step=0.01,
-                key="wf_cfg_threshold",
-            )
+            st.caption("SPD: Statistical Parity Difference, DI: Disparate Impact, EOD: Equal Opportunity Difference")
 
     with col_right:
         with st.container(border=True):
-            st.caption("Advanced Analysis Toggles")
+            st.markdown("**Advanced Analysis**")
             enable_explainability = st.checkbox(
-                "Enable Explainability",
+                "Explainability (SHAP)",
                 value=bool(defaults.get("enable_explainability", True)),
                 key="wf_cfg_explainability",
             )
             enable_causal = st.checkbox(
-                "Enable Causal Analysis",
+                "Causal Analysis",
                 value=bool(defaults.get("enable_causal", True)),
                 key="wf_cfg_causal",
             )
             enable_drift = st.checkbox(
-                "Enable Drift Detection",
+                "Drift Detection",
                 value=bool(defaults.get("enable_drift", True)),
                 key="wf_cfg_drift",
             )
 
+    with st.container(border=True):
+        st.markdown("**Threshold Settings**")
+        threshold = st.slider(
+            "Fairness Threshold",
+            min_value=0.0,
+            max_value=1.0,
+            value=safe_threshold(defaults.get("threshold"), default=0.8),
+            step=0.01,
+            key="wf_cfg_threshold",
+        )
+
     st.markdown("<br>", unsafe_allow_html=True)
-    can_run = bool(selected_metrics)
-    if st.button("Run Audit 🚀", use_container_width=True, type="primary", disabled=not can_run):
+    can_run = bool(selected_metric_labels)
+    if st.button("Run Audit", use_container_width=True, type="primary", disabled=not can_run):
+        selected_metrics = [METRIC_LABEL_TO_KEY[label] for label in selected_metric_labels]
         st.session_state["wf_config"] = {
             "selected_metrics": list(selected_metrics),
             "threshold": float(threshold),

@@ -39,7 +39,9 @@ def _build_export_payload() -> dict[str, Any]:
 
 
 def render_report() -> None:
-    st.subheader("Step 6 of 6 - Report")
+    st.subheader("Step 6: Report")
+    st.markdown("<hr style='border: none; border-top: 1px solid rgba(148,163,184,0.28);'>", unsafe_allow_html=True)
+
     run_result = st.session_state.get("wf_run_result")
     if not isinstance(run_result, dict):
         st.warning("Run the audit first.")
@@ -50,6 +52,8 @@ def render_report() -> None:
     export_bundle = _build_export_payload()
     report = export_bundle.get("report", {})
     risk_level = str((run_result or {}).get("risk_level", "INFO"))
+    risk_score = run_result.get("ai_risk_score", 0.0)
+    mitigation_payload = st.session_state.get("wf_mitigation_payload")
     compliance_status = (
         "Compliant"
         if risk_level == "LOW"
@@ -69,7 +73,22 @@ def render_report() -> None:
     with center:
         with st.container(border=True):
             st.markdown("<h2 style='text-align:center;'>Audit Complete</h2>", unsafe_allow_html=True)
-            st.caption("Download audit artifacts or start a new audit.")
+            st.markdown(
+                f"<p style='text-align:center;font-weight:700;'>AI Risk Score: {float(risk_score):.1f} ({risk_level.title()})</p>",
+                unsafe_allow_html=True,
+            )
+            st.markdown("---")
+            bias_detected = risk_level.upper() in {"HIGH", "MODERATE"}
+            mitigation_applied = isinstance(mitigation_payload, dict)
+            checks = [
+                ("Bias Detected", bias_detected),
+                ("Mitigation Applied", mitigation_applied),
+                ("Report Generated", True),
+            ]
+            for label, passed in checks:
+                icon = "✔" if passed else "○"
+                st.write(f"{icon} {label}")
+
             st.markdown("<br>", unsafe_allow_html=True)
             st.download_button(
                 "Download PDF Report",

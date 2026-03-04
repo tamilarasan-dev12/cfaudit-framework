@@ -25,11 +25,11 @@ def _render_stage_lines(stages: list[str], done: int, active: int) -> str:
     lines: list[str] = []
     for idx, label in enumerate(stages):
         if idx < done:
-            prefix = "✅"
+            prefix = "✔"
         elif idx == active:
-            prefix = "⏳"
+            prefix = "▶"
         else:
-            prefix = "•"
+            prefix = "○"
         lines.append(f"{prefix} {label}")
     return "\n\n".join(lines)
 
@@ -126,14 +126,14 @@ def _execute_pipeline(client: APIClient) -> dict[str, Any]:
 
 
 def render_run(client: APIClient) -> None:
-    st.subheader("Step 3 of 6 - Running")
-    st.caption("Running AI audit workflow.")
-    st.markdown("<br>", unsafe_allow_html=True)
+    st.subheader("Step 3: Running Audit")
+    st.caption("Running AI Audit")
+    st.markdown("<hr style='border: none; border-top: 1px solid rgba(148,163,184,0.28);'>", unsafe_allow_html=True)
 
     left, center, right = st.columns([1, 1.8, 1])
     with center:
         with st.container(border=True):
-            st.markdown("### Running AI Audit...")
+            st.markdown("### Running AI Audit")
             progress = st.progress(0)
             stage_box = st.empty()
 
@@ -142,24 +142,25 @@ def render_run(client: APIClient) -> None:
                 "Evaluating Fairness",
                 "Generating SHAP Values",
                 "Performing Causal Analysis",
-                "Computing Risk Index",
+                "Computing Risk Score",
             ]
 
             run_state = str(st.session_state.get("wf_run_state", "idle"))
             if run_state in {"pending", "idle"}:
-                st.session_state["wf_run_state"] = "running"
-                try:
-                    for idx, _ in enumerate(stages):
-                        stage_box.markdown(_render_stage_lines(stages, done=idx, active=idx))
-                        progress.progress(int((idx / len(stages)) * 100))
-                        time.sleep(0.25)
-                    result = _execute_pipeline(client)
-                    st.session_state["wf_run_result"] = result
-                    st.session_state["wf_run_state"] = "done"
-                    st.session_state["wf_run_error"] = None
-                except Exception as exc:
-                    st.session_state["wf_run_state"] = "error"
-                    st.session_state["wf_run_error"] = str(exc)
+                with st.spinner("Running AI Audit..."):
+                    st.session_state["wf_run_state"] = "running"
+                    try:
+                        for idx, _ in enumerate(stages):
+                            stage_box.markdown(_render_stage_lines(stages, done=idx, active=idx))
+                            progress.progress(int(((idx + 1) / len(stages)) * 100))
+                            time.sleep(0.2)
+                        result = _execute_pipeline(client)
+                        st.session_state["wf_run_result"] = result
+                        st.session_state["wf_run_state"] = "done"
+                        st.session_state["wf_run_error"] = None
+                    except Exception as exc:
+                        st.session_state["wf_run_state"] = "error"
+                        st.session_state["wf_run_error"] = str(exc)
 
             run_state = str(st.session_state.get("wf_run_state", "idle"))
             if run_state == "done":

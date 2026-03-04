@@ -12,10 +12,10 @@ import streamlit as st
 
 
 STEP_TITLES: dict[int, str] = {
-    1: "Upload Assets",
-    2: "Configure Audit",
-    3: "Running Audit",
-    4: "Results Dashboard",
+    1: "Upload",
+    2: "Configure",
+    3: "Run Audit",
+    4: "Results",
     5: "Mitigation",
     6: "Report",
 }
