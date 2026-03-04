@@ -3,6 +3,6 @@ services:
   backend:
     build:
       context: ..
-      dockerfile: cfaudit_framework/docker/Dockerfile
+      dockerfile: docker/Dockerfile
     ports:
       - "8000:8000"

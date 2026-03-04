@@ -106,36 +106,36 @@ def generate_pdf_report(
     pdf.set_text_color(15, 23, 42)
     pdf.set_font("Helvetica", "", 11)
     pdf.set_xy(12, 36)
-    pdf.multi_cell(0, 7, txt="Industrial Audit Artifact")
+    pdf.multi_cell(0, 7, txt="Industrial Audit Artifact", new_x="LMARGIN", new_y="NEXT")
 
     pdf.set_font("Helvetica", "B", 12)
-    pdf.multi_cell(0, 8, txt="Audit Scope")
+    pdf.multi_cell(0, 8, txt="Audit Scope", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 11)
-    pdf.multi_cell(0, 7, txt=f"Protected Attribute: {protected_col}")
-    pdf.multi_cell(0, 7, txt=f"Evaluated Rows: {n_rows}")
-    pdf.multi_cell(0, 7, txt=f"Observed Groups: {groups or 'N/A'}")
+    pdf.multi_cell(0, 7, txt=f"Protected Attribute: {protected_col}", new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(0, 7, txt=f"Evaluated Rows: {n_rows}", new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(0, 7, txt=f"Observed Groups: {groups or 'N/A'}", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(2)
 
     pdf.set_font("Helvetica", "B", 12)
-    pdf.multi_cell(0, 8, txt="Core Metrics")
+    pdf.multi_cell(0, 8, txt="Core Metrics", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
     if not metrics:
-        pdf.multi_cell(0, 6, txt="- No metrics returned.")
+        pdf.multi_cell(0, 6, txt="- No metrics returned.", new_x="LMARGIN", new_y="NEXT")
     else:
         for key, value in metrics.items():
-            pdf.multi_cell(0, 6, txt=f"- {key}: {value}")
+            pdf.multi_cell(0, 6, txt=f"- {key}: {value}", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(1)
 
     pdf.set_font("Helvetica", "B", 12)
-    pdf.multi_cell(0, 8, txt="Risk Interpretation")
+    pdf.multi_cell(0, 8, txt="Risk Interpretation", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
     if not metrics:
-        pdf.multi_cell(0, 6, txt="- No risk-gradable metrics returned.")
+        pdf.multi_cell(0, 6, txt="- No risk-gradable metrics returned.", new_x="LMARGIN", new_y="NEXT")
     else:
         for key, value in metrics.items():
             level = _risk_from_metric(key, value)
             if level != "unknown":
-                pdf.multi_cell(0, 6, txt=f"- {key}: {value} ({level} risk)")
+                pdf.multi_cell(0, 6, txt=f"- {key}: {value} ({level} risk)", new_x="LMARGIN", new_y="NEXT")
 
     # Compliance seal at the page bottom for screenshot-verifiable artifacts.
     pdf.set_y(-32)
@@ -143,7 +143,7 @@ def generate_pdf_report(
     pdf.line(12, pdf.get_y(), 198, pdf.get_y())
     pdf.set_y(pdf.get_y() + 3)
     pdf.set_font("Helvetica", "B", 10)
-    pdf.multi_cell(0, 6, txt="Compliance Seal")
+    pdf.multi_cell(0, 6, txt="Compliance Seal", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 9)
     pdf.multi_cell(
         0,
@@ -152,6 +152,8 @@ def generate_pdf_report(
             f"Timestamp: {now_utc} | Session Identifier: {session_identifier} | "
             f"Compliance Status: {compliance_status}"
         ),
+        new_x="LMARGIN",
+        new_y="NEXT",
     )
 
     raw = pdf.output(dest="S")

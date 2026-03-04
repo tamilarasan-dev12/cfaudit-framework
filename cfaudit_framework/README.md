@@ -9,7 +9,13 @@ cfaudit_framework/
 │
 ├── frontend/                     # 🎨 Streamlit UI (Client)
 │   ├── app.py
-│   ├── pages/
+│   ├── workflow/                 # Linear step flow (single-entry app)
+│   │   ├── step_upload.py
+│   │   ├── step_configure.py
+│   │   ├── step_run.py
+│   │   ├── step_results.py
+│   │   ├── step_mitigation.py
+│   │   ├── step_report.py
 │   ├── components/
 │   ├── services/                 # API calling layer
 │   │   └── api_client.py
@@ -74,6 +80,9 @@ Start Streamlit from the project root:
 ```bash
 streamlit run cfaudit_framework/frontend/app.py
 ```
+
+The frontend runs as a single linear workflow:
+`Upload -> Configure -> Run -> Results -> Mitigation -> Report`.
 
 ## Docker
 

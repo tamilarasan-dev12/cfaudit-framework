@@ -12,14 +12,13 @@ import streamlit as st
 
 
 MODULE_REGISTRY: tuple[dict[str, str], ...] = (
-    {"code": "SYS-000", "name": "Control Center", "path": "app.py", "icon": "🧭", "status": "ok"},
-    {"code": "MOD-101", "name": "Model Audit", "path": "pages/01_model_audit.py", "icon": "📊", "status": "ok"},
-    {"code": "MOD-102", "name": "Multimodal Audit", "path": "pages/02_multimodal_audit.py", "icon": "🧠", "status": "warn"},
-    {"code": "MOD-103", "name": "Causal Analysis", "path": "pages/03_causal_analysis.py", "icon": "🔍", "status": "ok"},
-    {"code": "MOD-104", "name": "Fairness Dashboard", "path": "pages/04_fairness_dashboard.py", "icon": "⚖", "status": "risk"},
-    {"code": "MOD-105", "name": "API Preview", "path": "pages/05_api_preview.py", "icon": "🛡", "status": "ok"},
-    {"code": "DOC-201", "name": "Documentation", "path": "pages/06_documentation.py", "icon": "🧱", "status": "ok"},
-    {"code": "DOC-202", "name": "Project Roadmap", "path": "pages/07_project_roadmap.py", "icon": "🗺", "status": "ok"},
+    {"code": "SYS-000", "name": "Landing", "path": "app.py", "icon": "🧭", "status": "ok"},
+    {"code": "MOD-101", "name": "Step 1 Upload", "path": "app.py", "icon": "📂", "status": "ok"},
+    {"code": "MOD-102", "name": "Step 2 Configure", "path": "app.py", "icon": "🎛", "status": "ok"},
+    {"code": "MOD-103", "name": "Step 3 Run", "path": "app.py", "icon": "🚀", "status": "ok"},
+    {"code": "MOD-104", "name": "Step 4 Results", "path": "app.py", "icon": "📊", "status": "risk"},
+    {"code": "MOD-105", "name": "Step 5 Mitigation", "path": "app.py", "icon": "🛠", "status": "ok"},
+    {"code": "DOC-201", "name": "Step 6 Report", "path": "app.py", "icon": "📄", "status": "ok"},
 )
 
 

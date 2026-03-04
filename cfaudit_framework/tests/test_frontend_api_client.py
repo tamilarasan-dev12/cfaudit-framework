@@ -15,7 +15,7 @@ class _DummyResponse:
 def test_health_sends_api_key_header(monkeypatch):
     captured = {}
 
-    def _fake_get(url, headers=None):
+    def _fake_get(url, headers=None, timeout=None):
         captured["url"] = url
         captured["headers"] = headers
         return _DummyResponse({"status": "ok"})

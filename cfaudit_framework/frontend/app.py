@@ -1,249 +1,142 @@
-"""Frontend Streamlit launcher."""
+"""Single-entry linear workflow for the AI Governance audit experience."""
 
 from __future__ import annotations
 
-import sys
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any
-
-import pandas as pd
 import streamlit as st
 
-
-_CFAUDIT_ROOT = Path(__file__).resolve().parents[1]
-if str(_CFAUDIT_ROOT) not in sys.path:
-    sys.path.insert(0, str(_CFAUDIT_ROOT))
-
-from frontend.components.theme import (
-    MODULE_REGISTRY,
-    apply_theme,
-    auto_ping_backend,
-    log_event,
-    render_connection_badge,
-    render_execution_log,
-    render_quality_gates,
-    render_key_value_table,
-    render_sidebar,
-    render_workflow_blueprint,
-    section_card,
-    section_header,
-    set_module_progress,
-    set_shell_context,
-    stage_index_from_progress,
-    workspace_header,
-)
-from frontend.services.api_client import APIClient
-
-try:
-    from streamlit_lottie import st_lottie
-
-    _HAS_LOTTIE = True
-except Exception:
-    _HAS_LOTTIE = False
+from cfaudit_framework.frontend.services.api_client import APIClient
+from cfaudit_framework.frontend.workflow.common import STEP_TITLES, init_workflow_state
+from cfaudit_framework.frontend.workflow.step_configure import render_configure
+from cfaudit_framework.frontend.workflow.step_mitigation import render_mitigation
+from cfaudit_framework.frontend.workflow.step_report import render_report
+from cfaudit_framework.frontend.workflow.step_results import render_results
+from cfaudit_framework.frontend.workflow.step_run import render_run
+from cfaudit_framework.frontend.workflow.step_upload import render_upload
 
 
-def _module_catalog() -> pd.DataFrame:
-    descriptions = {
-        "SYS-000": "System landing workspace and session control surface.",
-        "MOD-101": "Model artifact scoring, output diagnostics, and inference review.",
-        "MOD-102": "Cross-modal bias probes for text, image, and embedding artifacts.",
-        "MOD-103": "Causal graph generation, treatment effect estimation, and counterfactual checks.",
-        "MOD-104": "Fairness diagnostics, group-level metrics, and governance reporting.",
-        "MOD-105": "Backend endpoint validation and reproducible integration snippets.",
-        "DOC-201": "System architecture and technical documentation for the end-to-end audit stack.",
-        "DOC-202": "Final-year execution roadmap with milestones, evaluation, and viva preparation.",
-    }
-    return pd.DataFrame(
-        [
-            {
-                "module_code": item["code"],
-                "module_name": item["name"],
-                "source_path": item["path"],
-                "purpose": descriptions.get(item["code"], ""),
-            }
-            for item in MODULE_REGISTRY
-        ]
+def _inject_style() -> None:
+    st.markdown(
+        """
+        <style>
+        [data-testid="stSidebarNav"] { display: none; }
+        .block-container {
+          max-width: 1100px;
+          padding-top: 1.4rem;
+          padding-bottom: 2rem;
+        }
+        .landing-wrap {
+          text-align: center;
+          max-width: 800px;
+          margin: 9vh auto 0 auto;
+          padding: 1.6rem 1.2rem;
+        }
+        .landing-title {
+          font-size: 2.3rem;
+          font-weight: 800;
+          line-height: 1.25;
+        }
+        .landing-sub {
+          margin-top: 0.2rem;
+          font-size: 1.05rem;
+          opacity: 0.88;
+        }
+        .landing-rule {
+          border: none;
+          border-top: 1px solid rgba(248, 250, 252, 0.35);
+          margin: 1rem auto;
+          width: 86%;
+        }
+        .step-pill {
+          display: inline-block;
+          padding: 0.18rem 0.65rem;
+          border-radius: 999px;
+          border: 1px solid rgba(248, 250, 252, 0.25);
+          font-size: 0.82rem;
+          margin-bottom: 0.4rem;
+        }
+        .stButton > button {
+          min-height: 52px !important;
+          font-size: 1.05rem !important;
+          font-weight: 700 !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
     )
 
 
-def _health_lottie() -> dict[str, Any]:
-    """Minimal heartbeat pulse animation used for control-center health signal."""
-    return {
-        "v": "5.8.1",
-        "fr": 30,
-        "ip": 0,
-        "op": 90,
-        "w": 320,
-        "h": 180,
-        "nm": "health-pulse",
-        "ddd": 0,
-        "assets": [],
-        "layers": [
-            {
-                "ddd": 0,
-                "ind": 1,
-                "ty": 4,
-                "nm": "pulse",
-                "ks": {
-                    "o": {"a": 0, "k": 100},
-                    "r": {"a": 0, "k": 0},
-                    "p": {"a": 0, "k": [160, 90, 0]},
-                    "a": {"a": 0, "k": [0, 0, 0]},
-                    "s": {
-                        "a": 1,
-                        "k": [
-                            {"t": 0, "s": [82, 82, 100]},
-                            {"t": 25, "s": [104, 104, 100]},
-                            {"t": 45, "s": [82, 82, 100]},
-                            {"t": 70, "s": [100, 100, 100]},
-                            {"t": 90, "s": [82, 82, 100]},
-                        ],
-                    },
-                },
-                "shapes": [
-                    {
-                        "ty": "gr",
-                        "it": [
-                            {"ty": "el", "p": {"a": 0, "k": [0, 0]}, "s": {"a": 0, "k": [120, 120]}},
-                            {"ty": "fl", "c": {"a": 0, "k": [0.231, 0.51, 0.965, 1]}, "o": {"a": 0, "k": 100}, "r": 1},
-                            {"ty": "tr", "p": {"a": 0, "k": [0, 0]}, "a": {"a": 0, "k": [0, 0]}, "s": {"a": 0, "k": [100, 100]}, "r": {"a": 0, "k": 0}, "o": {"a": 0, "k": 100}},
-                        ],
-                    }
-                ],
-                "ip": 0,
-                "op": 90,
-                "st": 0,
-                "bm": 0,
-            }
-        ],
-    }
+def _render_landing() -> None:
+    c1, c2, c3 = st.columns([1, 2.2, 1])
+    with c2:
+        st.markdown(
+            """
+            <div class="landing-wrap">
+              <div class="landing-title">AI Governance &amp; Bias Audit Platform</div>
+              <div class="landing-sub">Enterprise Responsible AI Evaluation System</div>
+              <hr class="landing-rule" />
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.caption("Run a structured, end-to-end responsible AI audit workflow.")
+        st.caption("Upload, configure, evaluate, mitigate, and export compliance-ready reports.")
+        st.markdown("<br>", unsafe_allow_html=True)
+        if st.button("🚀 Start New Audit", type="primary", use_container_width=True):
+            st.session_state["wf_started"] = True
+            st.session_state["wf_step"] = 1
+            st.rerun()
+
+
+def _render_header(step: int) -> None:
+    st.title("AI Governance & Bias Audit Platform")
+    st.subheader("Enterprise Responsible AI Evaluation System")
+    st.markdown(
+        f"<div class='step-pill'>Step {step} of 6 - {STEP_TITLES.get(step, 'Workflow')}</div>",
+        unsafe_allow_html=True,
+    )
+    st.markdown("<br>", unsafe_allow_html=True)
 
 
 def main() -> None:
     st.set_page_config(
-        page_title="AI Fairness Audit Platform",
+        page_title="AI Governance & Bias Audit Platform",
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="collapsed",
     )
-    apply_theme()
-    render_sidebar(active_path="app.py", module_code="SYS-000", module_name="Control Center")
-    set_module_progress("SYS-000", 100)
-    set_shell_context(
-        project_name="AI Governance Framework v2.0",
-        model_name=str(st.session_state.get("model_audit_model_name", "loan_v1.pkl")),
-        user_role="Admin",
-    )
-    workspace_header(
-        "SYS-000",
-        "AI Fairness Audit Control Center",
-        "Regulatory-facing analytical workspace for structured governance validation.",
-    )
-
-    if "cf_control_center_boot" not in st.session_state:
-        log_event("SYS-000", "Control center initialized", level="INFO", detail="Workspace shell loaded")
-        st.session_state["cf_control_center_boot"] = True
-
-    endpoint_key = "SYS-000_backend_url"
-    api_key_key = "SYS-000_api_key"
-    if endpoint_key not in st.session_state:
-        st.session_state[endpoint_key] = "http://localhost:8000"
-    if api_key_key not in st.session_state:
-        st.session_state[api_key_key] = ""
+    _inject_style()
+    init_workflow_state()
 
     with st.sidebar:
-        with st.expander("Connection Endpoint", expanded=False):
-            st.text_input("Backend URL", key=endpoint_key)
-            st.text_input("API Key (optional)", key=api_key_key, type="password")
+        with st.expander("Connection", expanded=False):
+            st.text_input("Backend URL", key="wf_backend_url")
+            st.text_input("API Key (optional)", key="wf_api_key", type="password")
 
-    base_url = str(st.session_state.get(endpoint_key, "http://localhost:8000"))
-    api_key = str(st.session_state.get(api_key_key, ""))
-    client = APIClient(base_url=base_url, api_key=api_key or None)
-    health_status = auto_ping_backend(client, cache_key="SYS-000_health_cache", ttl_seconds=8.0)
+    if not bool(st.session_state.get("wf_started")):
+        _render_landing()
+        return
 
-    with section_card("Platform Health Signal", code="SYS-000.HLT", icon="🫀"):
-        top_left, top_right = st.columns([1.6, 1], vertical_alignment="center")
-        with top_left:
-            render_connection_badge(base_url=base_url, status=health_status)
-            if st.button("Refresh Connection Signal", use_container_width=True):
-                st.session_state.pop("SYS-000_health_cache", None)
-                health_status = auto_ping_backend(client, cache_key="SYS-000_health_cache", ttl_seconds=0.0)
-                render_connection_badge(base_url=base_url, status=health_status)
-            if st.button("Check Backend Health", use_container_width=True):
-                payload = client.health()
-                st.json(payload)
-                level = "INFO" if "error" not in payload else "WARN"
-                log_event("SYS-000", "Backend health check", level=level, detail=str(payload))
-        with top_right:
-            if bool(health_status.get("online")) and _HAS_LOTTIE:
-                st_lottie(_health_lottie(), height=180, key="sys_health_pulse")
-            else:
-                st.markdown(
-                    """
-                    <div style="display:flex;align-items:center;justify-content:center;height:180px;">
-                      <div style="width:34px;height:34px;border-radius:999px;background:#EF4444;animation:cf-pulse 1.4s ease-out infinite;"></div>
-                    </div>
-                    <style>
-                      @keyframes cf-pulse {
-                        0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.45); }
-                        70% { box-shadow: 0 0 0 18px rgba(239,68,68,0); }
-                        100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
-                      }
-                    </style>
-                    """,
-                    unsafe_allow_html=True,
-                )
+    step = int(st.session_state.get("wf_step", 1))
+    step = max(1, min(6, step))
+    st.session_state["wf_step"] = step
 
-    with section_card("Module Catalog", code="SYS-000.DIR", icon="🧭"):
-        st.dataframe(_module_catalog(), use_container_width=True, hide_index=True)
+    _render_header(step)
+    client = APIClient(
+        base_url=str(st.session_state.get("wf_backend_url", "http://localhost:8000")),
+        api_key=str(st.session_state.get("wf_api_key", "")) or None,
+    )
 
-    overall_progress = int(sum(st.session_state.get("cf_module_progress", {}).values()) / max(len(MODULE_REGISTRY), 1))
-    with section_card("Program Blueprint", code="SYS-000.PGM", icon="🧱"):
-        render_workflow_blueprint(
-            [
-                ("Foundation", "Control center, module shell, and health visibility."),
-                ("Audit Development", "Model, multimodal, causal, and fairness implementations."),
-                ("Evidence Packaging", "Execution logs, exports, and compliance artifacts."),
-                ("Documentation", "Architecture and project roadmap for evaluation."),
-                ("Final Submission", "Demo script, report, and reproducibility checklist."),
-            ],
-            active_stage=stage_index_from_progress(overall_progress, 5),
-        )
-        render_quality_gates(
-            [
-                ("Core Audit Modules Ready", all(st.session_state.get("cf_module_progress", {}).get(code, 0) >= 60 for code in ["MOD-101", "MOD-102", "MOD-103", "MOD-104"])),
-                ("Integration Module Ready", st.session_state.get("cf_module_progress", {}).get("MOD-105", 0) >= 60),
-                ("Documentation Complete", True),
-                ("Health Monitoring Online", bool(health_status.get("online"))),
-            ]
-        )
-
-    with section_card("Operating Protocol", code="SYS-000.SOP", icon="📋"):
-        st.markdown(
-            "\n".join(
-                [
-                    "1. Select a module from the left directory and load the corresponding dataset or model artifact.",
-                    "2. Configure technical parameters explicitly before execution to preserve reproducibility.",
-                    "3. Run analysis modules and review generated metrics, distribution outputs, and risk annotations.",
-                    "4. Export report artifacts and archive raw JSON results for compliance records.",
-                ]
-            )
-        )
-
-    with section_card("Session Snapshot", code="SYS-000.SSN", icon="🧾"):
-        render_key_value_table(
-            [
-                ("Platform Label", "CFAudit Framework"),
-                ("Workspace Class", "Research Validation and Compliance Engineering"),
-                ("Current UTC Time", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")),
-                ("Navigation Model", "Module-indexed multipage workspace"),
-            ],
-            left_header="System Field",
-            right_header="Current Value",
-        )
-
-    section_header("Execution Trace", code="SYS-000.LOG")
-    render_execution_log(module_code=None, limit=14, title="Session Execution Log")
+    if step == 1:
+        render_upload()
+    elif step == 2:
+        render_configure()
+    elif step == 3:
+        render_run(client)
+    elif step == 4:
+        render_results()
+    elif step == 5:
+        render_mitigation(client)
+    else:
+        render_report()
 
 
 if __name__ == "__main__":
